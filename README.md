@@ -17,6 +17,7 @@ The API gateway will be available at `http://localhost:8000`
 
 - health check: `https://api.bcf26.monzim.com/health`
 - API docs: `https://api.bcf26.monzim.com/docs`
+  Download the swagger.json from `server/swagger/swagger.json` and import it to Postman or any API client.
 
 ## Architecture
 
