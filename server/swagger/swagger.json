@@ -1,0 +1,1329 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Logistics Network API",
+    "description": "A comprehensive logistics network management API for managing locations, products, storage units, transport routes, delivery commitments, and validations.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "BCF26 Team",
+      "url": "https://api.bcf26.monzim.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.bcf26.monzim.com",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Locations",
+      "description": "Location management endpoints"
+    },
+    {
+      "name": "Products",
+      "description": "Product management endpoints"
+    },
+    {
+      "name": "Storage Units",
+      "description": "Storage unit management endpoints"
+    },
+    {
+      "name": "Routes",
+      "description": "Transport route management endpoints"
+    },
+    {
+      "name": "Demands",
+      "description": "Delivery commitment management endpoints"
+    },
+    {
+      "name": "Validation",
+      "description": "Network and temperature validation endpoints"
+    },
+    {
+      "name": "Network",
+      "description": "Network insight endpoints"
+    },
+    {
+      "name": "Health",
+      "description": "Health check endpoints"
+    }
+  ],
+  "paths": {
+    "/locations": {
+      "post": {
+        "tags": ["Locations"],
+        "summary": "Create a new location",
+        "description": "Creates a new location in the logistics network. Locations can be of type PRODUCER, WAREHOUSE, RETAILER, or HOSPITAL.",
+        "operationId": "createLocation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocationRequest"
+              },
+              "examples": {
+                "producer": {
+                  "summary": "Create a producer",
+                  "value": {
+                    "name": "Farm Alpha",
+                    "type": "PRODUCER",
+                    "city": "Bogura"
+                  }
+                },
+                "warehouse": {
+                  "summary": "Create a warehouse",
+                  "value": {
+                    "name": "Central Cold Warehouse",
+                    "type": "WAREHOUSE",
+                    "city": "Dhaka"
+                  }
+                },
+                "retailer": {
+                  "summary": "Create a retailer",
+                  "value": {
+                    "name": "FreshMart Uttara",
+                    "type": "RETAILER",
+                    "city": "Dhaka"
+                  }
+                },
+                "hospital": {
+                  "summary": "Create a hospital",
+                  "value": {
+                    "name": "City General Hospital",
+                    "type": "HOSPITAL",
+                    "city": "Dhaka"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Location created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Missing or invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Locations"],
+        "summary": "List all locations",
+        "description": "Retrieves a list of all locations in the logistics network.",
+        "operationId": "listLocations",
+        "responses": {
+          "200": {
+            "description": "List of locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/{id}": {
+      "get": {
+        "tags": ["Locations"],
+        "summary": "Get a location by ID",
+        "description": "Retrieves a specific location by its unique identifier.",
+        "operationId": "getLocation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the location",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Location found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "post": {
+        "tags": ["Products"],
+        "summary": "Create a new product",
+        "description": "Creates a new product with temperature requirements.",
+        "operationId": "createProduct",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequest"
+              },
+              "examples": {
+                "frozenVaccine": {
+                  "summary": "Frozen Vaccine",
+                  "value": {
+                    "name": "Frozen Vaccine",
+                    "minTemperature": -20,
+                    "maxTemperature": -10
+                  }
+                },
+                "freshMilk": {
+                  "summary": "Fresh Milk",
+                  "value": {
+                    "name": "Fresh Milk",
+                    "minTemperature": 2,
+                    "maxTemperature": 6
+                  }
+                },
+                "iceCream": {
+                  "summary": "Ice Cream",
+                  "value": {
+                    "name": "Ice Cream",
+                    "minTemperature": -18,
+                    "maxTemperature": -5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Missing or invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Products"],
+        "summary": "List all products",
+        "description": "Retrieves a list of all products.",
+        "operationId": "listProducts",
+        "responses": {
+          "200": {
+            "description": "List of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["Products"],
+        "summary": "Get a product by ID",
+        "description": "Retrieves a specific product by its unique identifier.",
+        "operationId": "getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the product",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/storage-units": {
+      "post": {
+        "tags": ["Storage Units"],
+        "summary": "Create a new storage unit",
+        "description": "Creates a storage unit at a warehouse location. One WAREHOUSE location may have multiple storage units. Storage units have a maximum capacity.",
+        "operationId": "createStorageUnit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStorageUnitRequest"
+              },
+              "examples": {
+                "frozenStorage": {
+                  "summary": "Frozen Storage",
+                  "value": {
+                    "locationId": "uuid-of-warehouse",
+                    "minTemperature": -25,
+                    "maxTemperature": -5,
+                    "capacity": 500
+                  }
+                },
+                "coldStorage": {
+                  "summary": "Cold Storage",
+                  "value": {
+                    "locationId": "uuid-of-warehouse",
+                    "minTemperature": 0,
+                    "maxTemperature": 10,
+                    "capacity": 300
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Storage unit created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUnitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Missing or invalid fields, or location is not a WAREHOUSE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Storage Units"],
+        "summary": "List all storage units",
+        "description": "Retrieves a list of all storage units.",
+        "operationId": "listStorageUnits",
+        "responses": {
+          "200": {
+            "description": "List of storage units",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorageUnitResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/storage-units/{id}": {
+      "get": {
+        "tags": ["Storage Units"],
+        "summary": "Get a storage unit by ID",
+        "description": "Retrieves a specific storage unit by its unique identifier.",
+        "operationId": "getStorageUnit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the storage unit",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Storage unit found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUnitResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Storage unit not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routes": {
+      "post": {
+        "tags": ["Routes"],
+        "summary": "Create a new transport route",
+        "description": "Defines a directed transport route between two locations. Routes can be between PRODUCER and WAREHOUSE, WAREHOUSE and RETAILER, or WAREHOUSE and HOSPITAL. Routes have maximum capacity and minimum shipment requirement.",
+        "operationId": "createRoute",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRouteRequest"
+              },
+              "examples": {
+                "producerToWarehouse": {
+                  "summary": "Producer to Warehouse",
+                  "value": {
+                    "fromLocationId": "uuid-of-producer",
+                    "toLocationId": "uuid-of-warehouse",
+                    "capacity": 300,
+                    "minShipment": 50
+                  }
+                },
+                "warehouseToRetailer": {
+                  "summary": "Warehouse to Retailer",
+                  "value": {
+                    "fromLocationId": "uuid-of-warehouse",
+                    "toLocationId": "uuid-of-retailer",
+                    "capacity": 250,
+                    "minShipment": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Route created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Missing or invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Routes"],
+        "summary": "List all routes",
+        "description": "Retrieves a list of all transport routes.",
+        "operationId": "listRoutes",
+        "responses": {
+          "200": {
+            "description": "List of routes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RouteResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routes/{id}": {
+      "get": {
+        "tags": ["Routes"],
+        "summary": "Get a route by ID",
+        "description": "Retrieves a specific route by its unique identifier.",
+        "operationId": "getRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the route",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Route found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demands": {
+      "post": {
+        "tags": ["Demands"],
+        "summary": "Create a new demand",
+        "description": "Registers a delivery requirement for a given date.",
+        "operationId": "createDemand",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDemandRequest"
+              },
+              "examples": {
+                "freshMilkDemand": {
+                  "summary": "Fresh Milk Demand",
+                  "value": {
+                    "locationId": "uuid-of-retailer",
+                    "productId": "uuid-of-product",
+                    "date": "2026-01-14",
+                    "minQuantity": 60,
+                    "maxQuantity": 120
+                  }
+                },
+                "vaccineDemand": {
+                  "summary": "Vaccine Demand for Hospital",
+                  "value": {
+                    "locationId": "uuid-of-hospital",
+                    "productId": "uuid-of-vaccine",
+                    "date": "2026-01-14",
+                    "minQuantity": 40,
+                    "maxQuantity": 50
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Demand created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Missing or invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location or product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Demands"],
+        "summary": "List all demands",
+        "description": "Retrieves a list of all delivery commitments.",
+        "operationId": "listDemands",
+        "responses": {
+          "200": {
+            "description": "List of demands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DemandResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demands/{id}": {
+      "get": {
+        "tags": ["Demands"],
+        "summary": "Get a demand by ID",
+        "description": "Retrieves a specific demand by its unique identifier.",
+        "operationId": "getDemand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the demand",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Demand found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demand not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/temps/validate": {
+      "post": {
+        "tags": ["Validation"],
+        "summary": "Validate temperature compatibility",
+        "description": "Validates temperature compatibility of products for all delivery commitments on a given date. Rule: allowed temperature range of product must be fully within temperature ranges of any one of the storage-unit of the warehouse where the product is supplied from.",
+        "operationId": "validateTemperature",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest"
+              },
+              "examples": {
+                "validateDate": {
+                  "summary": "Validate for a date",
+                  "value": {
+                    "date": "2026-01-14"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemperatureValidationResponse"
+                },
+                "examples": {
+                  "valid": {
+                    "summary": "Temperature compatible",
+                    "value": {
+                      "valid": true
+                    }
+                  },
+                  "invalid": {
+                    "summary": "Temperature incompatible",
+                    "value": {
+                      "valid": false,
+                      "issues": [
+                        "Product Frozen Meat is temperature incompatible with storage at location South Distribution Hub for FreshMart Khulna"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/network/validate": {
+      "post": {
+        "tags": ["Validation"],
+        "summary": "Full logistics network validation",
+        "description": "Evaluates whether all delivery commitments on a given date can be fulfilled simultaneously, considering max/min capacity of routes and max capacity of storage units.",
+        "operationId": "validateNetwork",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest"
+              },
+              "examples": {
+                "validateDate": {
+                  "summary": "Validate for a date",
+                  "value": {
+                    "date": "2026-01-16"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkValidationResponse"
+                },
+                "examples": {
+                  "feasible": {
+                    "summary": "Network feasible",
+                    "value": {
+                      "feasible": true
+                    }
+                  },
+                  "maxCapacityViolation": {
+                    "summary": "Max capacity violation",
+                    "value": {
+                      "feasible": false,
+                      "issues": ["MAX_CAPACITY_VIOLATION"]
+                    }
+                  },
+                  "minCapacityViolation": {
+                    "summary": "Min capacity violation",
+                    "value": {
+                      "feasible": false,
+                      "issues": ["MIN_CAPACITY_VIOLATION"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/network/summary": {
+      "get": {
+        "tags": ["Network"],
+        "summary": "Get network summary",
+        "description": "Returns a snapshot of the entire logistics network including all locations, products, storage units, routes, and demands.",
+        "operationId": "getNetworkSummary",
+        "responses": {
+          "200": {
+            "description": "Network summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Health check",
+        "description": "Returns the health status of the gateway and all connected services.",
+        "operationId": "healthCheck",
+        "responses": {
+          "200": {
+            "description": "All services healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "gateway": "healthy",
+                  "location": "healthy",
+                  "product": "healthy",
+                  "storage": "healthy",
+                  "route": "healthy",
+                  "demand": "healthy",
+                  "validation": "healthy"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "One or more services unhealthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "gateway": "healthy",
+                  "location": "healthy",
+                  "product": "unhealthy",
+                  "storage": "healthy",
+                  "route": "healthy",
+                  "demand": "healthy",
+                  "validation": "healthy"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateLocationRequest": {
+        "type": "object",
+        "required": ["name", "type", "city"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the location",
+            "example": "Farm Alpha"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["PRODUCER", "WAREHOUSE", "RETAILER", "HOSPITAL"],
+            "description": "The type of location"
+          },
+          "city": {
+            "type": "string",
+            "description": "The city where the location is situated",
+            "example": "Dhaka"
+          }
+        }
+      },
+      "LocationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the location"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the location"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["PRODUCER", "WAREHOUSE", "RETAILER", "HOSPITAL"],
+            "description": "The type of location"
+          },
+          "city": {
+            "type": "string",
+            "description": "The city where the location is situated"
+          }
+        }
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "required": ["name", "minTemperature", "maxTemperature"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the product",
+            "example": "Frozen Vaccine"
+          },
+          "minTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Minimum storage temperature in Celsius",
+            "example": -20
+          },
+          "maxTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Maximum storage temperature in Celsius",
+            "example": -10
+          }
+        }
+      },
+      "ProductResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the product"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the product"
+          },
+          "minTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Minimum storage temperature in Celsius"
+          },
+          "maxTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Maximum storage temperature in Celsius"
+          }
+        }
+      },
+      "CreateStorageUnitRequest": {
+        "type": "object",
+        "required": [
+          "locationId",
+          "minTemperature",
+          "maxTemperature",
+          "capacity"
+        ],
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the warehouse location"
+          },
+          "minTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Minimum temperature the unit can maintain in Celsius",
+            "example": -25
+          },
+          "maxTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Maximum temperature the unit can maintain in Celsius",
+            "example": -5
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum storage capacity in units",
+            "example": 500
+          }
+        }
+      },
+      "StorageUnitResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the storage unit"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the warehouse location"
+          },
+          "minTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Minimum temperature the unit can maintain in Celsius"
+          },
+          "maxTemperature": {
+            "type": "number",
+            "format": "float",
+            "description": "Maximum temperature the unit can maintain in Celsius"
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum storage capacity in units"
+          }
+        }
+      },
+      "CreateRouteRequest": {
+        "type": "object",
+        "required": [
+          "fromLocationId",
+          "toLocationId",
+          "capacity",
+          "minShipment"
+        ],
+        "properties": {
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the source location"
+          },
+          "toLocationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the destination location"
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum transport capacity per trip",
+            "example": 300
+          },
+          "minShipment": {
+            "type": "integer",
+            "description": "Minimum shipment requirement",
+            "example": 50
+          }
+        }
+      },
+      "RouteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the route"
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the source location"
+          },
+          "toLocationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the destination location"
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum transport capacity per trip"
+          },
+          "minShipment": {
+            "type": "integer",
+            "description": "Minimum shipment requirement"
+          }
+        }
+      },
+      "CreateDemandRequest": {
+        "type": "object",
+        "required": [
+          "locationId",
+          "productId",
+          "date",
+          "minQuantity",
+          "maxQuantity"
+        ],
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the destination location (retailer or hospital)"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the product being requested"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The delivery date in YYYY-MM-DD format",
+            "example": "2026-01-14"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "description": "Minimum quantity required",
+            "example": 60
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "description": "Maximum quantity that can be accepted",
+            "example": 120
+          }
+        }
+      },
+      "DemandResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the demand"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the destination location"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the product being requested"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The delivery date in YYYY-MM-DD format"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "description": "Minimum quantity required"
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "description": "Maximum quantity that can be accepted"
+          }
+        }
+      },
+      "ValidationRequest": {
+        "type": "object",
+        "required": ["date"],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The date to validate in YYYY-MM-DD format",
+            "example": "2026-01-14"
+          }
+        }
+      },
+      "TemperatureValidationResponse": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "Whether all temperature requirements are satisfied"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of temperature compatibility issues (only present if valid is false)"
+          }
+        }
+      },
+      "NetworkValidationResponse": {
+        "type": "object",
+        "properties": {
+          "feasible": {
+            "type": "boolean",
+            "description": "Whether all delivery commitments can be fulfilled"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["MAX_CAPACITY_VIOLATION", "MIN_CAPACITY_VIOLATION"]
+            },
+            "description": "List of capacity violation issues (only present if feasible is false)"
+          }
+        }
+      },
+      "NetworkSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocationResponse"
+            },
+            "description": "List of all locations"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            },
+            "description": "List of all products"
+          },
+          "storageUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageUnitResponse"
+            },
+            "description": "List of all storage units"
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteResponse"
+            },
+            "description": "List of all routes"
+          },
+          "demands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandResponse"
+            },
+            "description": "List of all demands"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "gateway": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Gateway health status"
+          },
+          "location": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Location service health status"
+          },
+          "product": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Product service health status"
+          },
+          "storage": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Storage service health status"
+          },
+          "route": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Route service health status"
+          },
+          "demand": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Demand service health status"
+          },
+          "validation": {
+            "type": "string",
+            "enum": ["healthy", "unhealthy"],
+            "description": "Validation service health status"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error message"
+          }
+        }
+      }
+    }
+  }
+}
