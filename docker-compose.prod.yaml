@@ -1,0 +1,243 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bcf26-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-frostbyte}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-frostbyte}
+      POSTGRES_DB: ${POSTGRES_DB:-frostbyte}
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-frostbyte} -d ${POSTGRES_DB:-frostbyte}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bcf26-internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: bcf26-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bcf26-internal
+
+  gateway:
+    image: ghcr.io/monzim/bcf_prili/gateway:latest
+    container_name: bcf26-gateway
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8000"
+      LOCATION_SERVICE_URL: "http://location:8001"
+      PRODUCT_SERVICE_URL: "http://product:8002"
+      STORAGE_SERVICE_URL: "http://storage:8003"
+      ROUTE_SERVICE_URL: "http://route:8004"
+      DEMAND_SERVICE_URL: "http://demand:8005"
+      VALIDATION_SERVICE_URL: "http://validation:8006"
+    depends_on:
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      route:
+        condition: service_healthy
+      demand:
+        condition: service_healthy
+      validation:
+        condition: service_healthy
+    networks:
+      - bcf26-internal
+      - center-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=center-network"
+      - "traefik.http.routers.bcf26-api.rule=Host(`api.bcf26.monzim.com`)"
+      - "traefik.http.routers.bcf26-api.entrypoints=websecure"
+      - "traefik.http.routers.bcf26-api.tls=true"
+      - "traefik.http.routers.bcf26-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.bcf26-api.service=bcf26-api"
+      - "traefik.http.services.bcf26-api.loadbalancer.server.port=8000"
+
+  location:
+    image: ghcr.io/monzim/bcf_prili/location:latest
+    container_name: bcf26-location
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8001"
+      GRPC_PORT: "9001"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+  product:
+    image: ghcr.io/monzim/bcf_prili/product:latest
+    container_name: bcf26-product
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8002"
+      GRPC_PORT: "9002"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+  storage:
+    image: ghcr.io/monzim/bcf_prili/storage:latest
+    container_name: bcf26-storage
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8003"
+      GRPC_PORT: "9003"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+  route:
+    image: ghcr.io/monzim/bcf_prili/route:latest
+    container_name: bcf26-route
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8004"
+      GRPC_PORT: "9004"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+  demand:
+    image: ghcr.io/monzim/bcf_prili/demand:latest
+    container_name: bcf26-demand
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8005"
+      GRPC_PORT: "9005"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+      PRODUCT_GRPC_URL: "product:9002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8005/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+  validation:
+    image: ghcr.io/monzim/bcf_prili/validation:latest
+    container_name: bcf26-validation
+    restart: unless-stopped
+    pull_policy: always
+    environment:
+      PORT: "8006"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+      PRODUCT_GRPC_URL: "product:9002"
+      STORAGE_GRPC_URL: "storage:9003"
+      ROUTE_GRPC_URL: "route:9004"
+      DEMAND_GRPC_URL: "demand:9005"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      route:
+        condition: service_healthy
+      demand:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8006/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - bcf26-internal
+
+networks:
+  bcf26-internal:
+    driver: bridge
+  center-network:
+    external: true
+
+volumes:
+  postgres_data:
