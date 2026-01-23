@@ -1,0 +1,261 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: frostbyte-postgres
+    environment:
+      POSTGRES_USER: frostbyte
+      POSTGRES_PASSWORD: frostbyte
+      POSTGRES_DB: frostbyte
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U frostbyte -d frostbyte"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - frostbyte-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: frostbyte-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - frostbyte-network
+
+  gateway:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: gateway
+    container_name: frostbyte-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      LOCATION_SERVICE_URL: "http://location:8001"
+      PRODUCT_SERVICE_URL: "http://product:8002"
+      STORAGE_SERVICE_URL: "http://storage:8003"
+      ROUTE_SERVICE_URL: "http://route:8004"
+      DEMAND_SERVICE_URL: "http://demand:8005"
+      VALIDATION_SERVICE_URL: "http://validation:8006"
+    depends_on:
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      route:
+        condition: service_healthy
+      demand:
+        condition: service_healthy
+      validation:
+        condition: service_healthy
+    networks:
+      - frostbyte-network
+
+  location:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: location
+    container_name: frostbyte-location
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: "8001"
+      GRPC_PORT: "9001"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+  product:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: product
+    container_name: frostbyte-product
+    ports:
+      - "8002:8002"
+    environment:
+      PORT: "8002"
+      GRPC_PORT: "9002"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+  storage:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: storage
+    container_name: frostbyte-storage
+    ports:
+      - "8003:8003"
+    environment:
+      PORT: "8003"
+      GRPC_PORT: "9003"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+  route:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: route
+    container_name: frostbyte-route
+    ports:
+      - "8004:8004"
+    environment:
+      PORT: "8004"
+      GRPC_PORT: "9004"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+  demand:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: demand
+    container_name: frostbyte-demand
+    ports:
+      - "8005:8005"
+    environment:
+      PORT: "8005"
+      GRPC_PORT: "9005"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+      PRODUCT_GRPC_URL: "product:9002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8005/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+  validation:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+      args:
+        SERVICE: validation
+    container_name: frostbyte-validation
+    ports:
+      - "8006:8006"
+    environment:
+      PORT: "8006"
+      DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      LOCATION_GRPC_URL: "location:9001"
+      PRODUCT_GRPC_URL: "product:9002"
+      STORAGE_GRPC_URL: "storage:9003"
+      ROUTE_GRPC_URL: "route:9004"
+      DEMAND_GRPC_URL: "demand:9005"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+      product:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      route:
+        condition: service_healthy
+      demand:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8006/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - frostbyte-network
+
+networks:
+  frostbyte-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
