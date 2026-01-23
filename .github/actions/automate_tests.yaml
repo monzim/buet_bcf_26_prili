@@ -1,0 +1,97 @@
+name: Run Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: frostbyte
+          POSTGRES_PASSWORD: frostbyte
+          POSTGRES_DB: frostbyte
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Initialize database schema
+        run: |
+          PGPASSWORD=frostbyte psql -h localhost -U frostbyte -d frostbyte -f database/init.sql
+
+      - name: Install dependencies
+        working-directory: ./server
+        run: go mod download
+
+      - name: Run unit tests
+        working-directory: ./server
+        env:
+          DATABASE_URL: postgres://frostbyte:frostbyte@localhost:5432/frostbyte?sslmode=disable
+          REDIS_URL: redis://localhost:6379
+        run: go test ./... -v -race -coverprofile=coverage.out
+
+      - name: Build services
+        working-directory: ./server
+        run: |
+          go build -o bin/gateway ./services/gateway/cmd
+          go build -o bin/location ./services/location/cmd
+          go build -o bin/product ./services/product/cmd
+          go build -o bin/storage ./services/storage/cmd
+          go build -o bin/route ./services/route/cmd
+          go build -o bin/demand ./services/demand/cmd
+          go build -o bin/validation ./services/validation/cmd
+
+      - name: Start services
+        working-directory: ./server
+        env:
+          DATABASE_URL: postgres://frostbyte:frostbyte@localhost:5432/frostbyte?sslmode=disable
+          REDIS_URL: redis://localhost:6379
+        run: |
+          PORT=8001 ./bin/location &
+          PORT=8002 ./bin/product &
+          PORT=8003 ./bin/storage &
+          PORT=8004 ./bin/route &
+          PORT=8005 ./bin/demand &
+          PORT=8006 ./bin/validation &
+          sleep 3
+          PORT=8000 ./bin/gateway &
+          sleep 5
+
+      - name: Run integration tests
+        run: |
+          chmod +x scripts/test_apis.sh
+          ./scripts/test_apis.sh
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: server/coverage.out
