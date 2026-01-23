@@ -153,54 +153,82 @@ func (s *ValidationService) ValidateNetwork(req *NetworkValidateRequest) (*Netwo
 
 	var issues []string
 
-	routeUsage := make(map[uuid.UUID]int)
-	storageUsage := make(map[uuid.UUID]int)
-
+	// Aggregate demands by location
+	locationDemand := make(map[uuid.UUID]int)
 	for _, demand := range demands {
-		var routes []routeInfo
-		s.db.Raw(`
-			SELECT id, from_location_id, to_location_id, capacity, min_shipment
-			FROM routes WHERE to_location_id = ?
-		`, demand.LocationID).Scan(&routes)
+		locationDemand[demand.LocationID] += demand.MinQuantity
+	}
 
+	// Get all routes
+	var allRoutes []routeInfo
+	s.db.Raw("SELECT id, from_location_id, to_location_id, capacity, min_shipment FROM routes").Scan(&allRoutes)
+
+	// Build route map by destination
+	routesByDest := make(map[uuid.UUID][]routeInfo)
+	for _, route := range allRoutes {
+		routesByDest[route.ToLocationID] = append(routesByDest[route.ToLocationID], route)
+	}
+
+	// Check capacity constraints for each location with demand
+	for locationID, totalDemand := range locationDemand {
+		routes := routesByDest[locationID]
 		if len(routes) == 0 {
 			continue
 		}
 
-		quantityPerRoute := demand.MinQuantity / len(routes)
-		if quantityPerRoute == 0 {
-			quantityPerRoute = demand.MinQuantity
-		}
-
+		// Calculate total route capacity to this location
+		totalRouteCapacity := 0
 		for _, route := range routes {
-			routeUsage[route.ID] += quantityPerRoute
-			storageUsage[route.FromLocationID] += quantityPerRoute
+			totalRouteCapacity += route.Capacity
 		}
-	}
 
-	var allRoutes []routeInfo
-	s.db.Raw("SELECT id, from_location_id, to_location_id, capacity, min_shipment FROM routes").Scan(&allRoutes)
-
-	for _, route := range allRoutes {
-		usage := routeUsage[route.ID]
-		if usage > route.Capacity {
+		// Check MAX capacity violation - if demand exceeds total available capacity
+		if totalDemand > totalRouteCapacity {
 			if !contains(issues, "MAX_CAPACITY_VIOLATION") {
 				issues = append(issues, "MAX_CAPACITY_VIOLATION")
 			}
 		}
-		if usage > 0 && usage < route.MinShipment {
+
+		// Check MIN capacity violation - if demand is below minimum shipment of ALL routes
+		// (meaning no single route can be used to satisfy the demand)
+		allRoutesBelowMin := true
+		for _, route := range routes {
+			if totalDemand >= route.MinShipment {
+				allRoutesBelowMin = false
+				break
+			}
+		}
+		if allRoutesBelowMin && totalDemand > 0 {
 			if !contains(issues, "MIN_CAPACITY_VIOLATION") {
 				issues = append(issues, "MIN_CAPACITY_VIOLATION")
 			}
 		}
 	}
 
+	// Check storage capacity
 	var allStorages []storageInfo
 	s.db.Raw("SELECT location_id, min_temperature as min_temp, max_temperature as max_temp, capacity FROM storage_units").Scan(&allStorages)
 
 	locationStorageCapacity := make(map[uuid.UUID]int)
 	for _, storage := range allStorages {
 		locationStorageCapacity[storage.LocationID] += storage.Capacity
+	}
+
+	// Calculate storage usage by source warehouse
+	storageUsage := make(map[uuid.UUID]int)
+	for locationID, totalDemand := range locationDemand {
+		routes := routesByDest[locationID]
+		if len(routes) == 0 {
+			continue
+		}
+		// Distribute demand to source warehouses
+		quantityPerRoute := totalDemand / len(routes)
+		if quantityPerRoute == 0 {
+			quantityPerRoute = totalDemand
+		}
+		for _, route := range routes {
+			storageUsage[route.FromLocationID] += quantityPerRoute
+		}
 	}
 
 	for locationID, usage := range storageUsage {
