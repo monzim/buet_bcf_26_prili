@@ -41,7 +41,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: "1.23"
 
       - name: Initialize database schema
         run: |
@@ -75,15 +75,15 @@ jobs:
           DATABASE_URL: postgres://frostbyte:frostbyte@localhost:5432/frostbyte?sslmode=disable
           REDIS_URL: redis://localhost:6379
         run: |
-          ./bin/location &
-          ./bin/product &
-          ./bin/storage &
-          ./bin/route &
-          ./bin/demand &
-          ./bin/validation &
-          sleep 2
-          ./bin/gateway &
+          PORT=8001 ./bin/location &
+          PORT=8002 ./bin/product &
+          PORT=8003 ./bin/storage &
+          PORT=8004 ./bin/route &
+          PORT=8005 ./bin/demand &
+          PORT=8006 ./bin/validation &
           sleep 3
+          PORT=8000 ./bin/gateway &
+          sleep 5
 
       - name: Run integration tests
         run: |
