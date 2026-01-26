@@ -32,6 +32,20 @@ services:
     networks:
       - frostbyte-network
 
+  consul:
+    image: hashicorp/consul:1.22
+    container_name: frostbyte-consul
+    ports:
+      - "8500:8500"
+    command: consul agent -dev -client=0.0.0.0 -ui
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8500/v1/status/leader"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - frostbyte-network
+
   gateway:
     build:
       context: ./server
@@ -43,24 +57,13 @@ services:
       - "8000:8000"
     environment:
       PORT: "8000"
-      LOCATION_SERVICE_URL: "http://location:8001"
-      PRODUCT_SERVICE_URL: "http://product:8002"
-      STORAGE_SERVICE_URL: "http://storage:8003"
-      ROUTE_SERVICE_URL: "http://route:8004"
-      DEMAND_SERVICE_URL: "http://demand:8005"
-      VALIDATION_SERVICE_URL: "http://validation:8006"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "gateway"
+      SERVICE_ID: "gateway-1"
+      SERVICE_ADDRESS: "gateway"
+      SERVICE_PORT: "8000"
     depends_on:
-      location:
-        condition: service_healthy
-      product:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
-      route:
-        condition: service_healthy
-      demand:
-        condition: service_healthy
-      validation:
+      consul:
         condition: service_healthy
     networks:
       - frostbyte-network
@@ -71,18 +74,25 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: location
-    container_name: frostbyte-location
-    ports:
-      - "8001:8001"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8001:8001"
     environment:
       PORT: "8001"
       GRPC_PORT: "9001"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "location"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "location"
+      SERVICE_PORT: "8001"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8001/health"]
@@ -98,18 +108,25 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: product
-    container_name: frostbyte-product
-    ports:
-      - "8002:8002"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8002:8002"
     environment:
       PORT: "8002"
       GRPC_PORT: "9002"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "product"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "product"
+      SERVICE_PORT: "8002"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8002/health"]
@@ -125,21 +142,25 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: storage
-    container_name: frostbyte-storage
-    ports:
-      - "8003:8003"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8003:8003"
     environment:
       PORT: "8003"
       GRPC_PORT: "9003"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
-      LOCATION_GRPC_URL: "location:9001"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "storage"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "storage"
+      SERVICE_PORT: "8003"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8003/health"]
@@ -155,21 +176,25 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: route
-    container_name: frostbyte-route
-    ports:
-      - "8004:8004"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8004:8004"
     environment:
       PORT: "8004"
       GRPC_PORT: "9004"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
-      LOCATION_GRPC_URL: "location:9001"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "route"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "route"
+      SERVICE_PORT: "8004"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8004/health"]
@@ -185,24 +210,25 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: demand
-    container_name: frostbyte-demand
-    ports:
-      - "8005:8005"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8005:8005"
     environment:
       PORT: "8005"
       GRPC_PORT: "9005"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
-      LOCATION_GRPC_URL: "location:9001"
-      PRODUCT_GRPC_URL: "product:9002"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "demand"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "demand"
+      SERVICE_PORT: "8005"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
-        condition: service_healthy
-      product:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8005/health"]
@@ -218,32 +244,24 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: validation
-    container_name: frostbyte-validation
-    ports:
-      - "8006:8006"
+    # Port mapping removed for scaling - services communicate via Docker network
+    # ports:
+    #   - "8006:8006"
     environment:
       PORT: "8006"
       DATABASE_URL: "postgres://frostbyte:frostbyte@postgres:5432/frostbyte?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
-      LOCATION_GRPC_URL: "location:9001"
-      PRODUCT_GRPC_URL: "product:9002"
-      STORAGE_GRPC_URL: "storage:9003"
-      ROUTE_GRPC_URL: "route:9004"
-      DEMAND_GRPC_URL: "demand:9005"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "validation"
+      SERVICE_ID: "${SERVICE_ID:-}"
+      SERVICE_ADDRESS: "validation"
+      SERVICE_PORT: "8006"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
-        condition: service_healthy
-      product:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
-      route:
-        condition: service_healthy
-      demand:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8006/health"]

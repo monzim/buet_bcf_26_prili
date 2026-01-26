@@ -30,6 +30,19 @@ services:
     networks:
       - bcf26-internal
 
+  consul:
+    image: hashicorp/consul:1.22
+    container_name: bcf26-consul
+    restart: unless-stopped
+    command: consul agent -dev -client=0.0.0.0 -ui
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8500/v1/status/leader"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bcf26-internal
+
   gateway:
     image: ghcr.io/monzim/bcf_prili/gateway:latest
     container_name: bcf26-gateway
@@ -37,6 +50,12 @@ services:
     pull_policy: always
     environment:
       PORT: "8000"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "gateway"
+      SERVICE_ID: "gateway-1"
+      SERVICE_ADDRESS: "gateway"
+      SERVICE_PORT: "8000"
+      # Fallback URLs for backward compatibility
       LOCATION_SERVICE_URL: "http://location:8001"
       PRODUCT_SERVICE_URL: "http://product:8002"
       STORAGE_SERVICE_URL: "http://storage:8003"
@@ -44,17 +63,7 @@ services:
       DEMAND_SERVICE_URL: "http://demand:8005"
       VALIDATION_SERVICE_URL: "http://validation:8006"
     depends_on:
-      location:
-        condition: service_healthy
-      product:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
-      route:
-        condition: service_healthy
-      demand:
-        condition: service_healthy
-      validation:
+      consul:
         condition: service_healthy
     networks:
       - bcf26-internal
@@ -79,10 +88,17 @@ services:
       GRPC_PORT: "9001"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "location"
+      SERVICE_ID: "${SERVICE_ID:-location-1}"
+      SERVICE_ADDRESS: "location"
+      SERVICE_PORT: "8001"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8001/health"]
@@ -102,10 +118,17 @@ services:
       GRPC_PORT: "9002"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "product"
+      SERVICE_ID: "${SERVICE_ID:-product-1}"
+      SERVICE_ADDRESS: "product"
+      SERVICE_PORT: "8002"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8002/health"]
@@ -125,13 +148,19 @@ services:
       GRPC_PORT: "9003"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "storage"
+      SERVICE_ID: "${SERVICE_ID:-storage-1}"
+      SERVICE_ADDRESS: "storage"
+      SERVICE_PORT: "8003"
+      # Legacy gRPC URL (for backward compatibility)
       LOCATION_GRPC_URL: "location:9001"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8003/health"]
@@ -151,13 +180,19 @@ services:
       GRPC_PORT: "9004"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "route"
+      SERVICE_ID: "${SERVICE_ID:-route-1}"
+      SERVICE_ADDRESS: "route"
+      SERVICE_PORT: "8004"
+      # Legacy gRPC URL (for backward compatibility)
       LOCATION_GRPC_URL: "location:9001"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8004/health"]
@@ -177,6 +212,12 @@ services:
       GRPC_PORT: "9005"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "demand"
+      SERVICE_ID: "${SERVICE_ID:-demand-1}"
+      SERVICE_ADDRESS: "demand"
+      SERVICE_PORT: "8005"
+      # Legacy gRPC URLs (for backward compatibility)
       LOCATION_GRPC_URL: "location:9001"
       PRODUCT_GRPC_URL: "product:9002"
     depends_on:
@@ -184,9 +225,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
-        condition: service_healthy
-      product:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8005/health"]
@@ -205,6 +244,12 @@ services:
       PORT: "8006"
       DATABASE_URL: "postgres://${POSTGRES_USER:-frostbyte}:${POSTGRES_PASSWORD:-frostbyte}@postgres:5432/${POSTGRES_DB:-frostbyte}?sslmode=disable"
       REDIS_URL: "redis://redis:6379"
+      CONSUL_ADDR: "http://consul:8500"
+      SERVICE_NAME: "validation"
+      SERVICE_ID: "${SERVICE_ID:-validation-1}"
+      SERVICE_ADDRESS: "validation"
+      SERVICE_PORT: "8006"
+      # Legacy gRPC URLs (for backward compatibility)
       LOCATION_GRPC_URL: "location:9001"
       PRODUCT_GRPC_URL: "product:9002"
       STORAGE_GRPC_URL: "storage:9003"
@@ -215,15 +260,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      location:
-        condition: service_healthy
-      product:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
-      route:
-        condition: service_healthy
-      demand:
+      consul:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8006/health"]

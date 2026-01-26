@@ -12,6 +12,13 @@ type Config struct {
 	DatabaseURL string
 	RedisURL    string
 
+	// Consul service discovery
+	ConsulAddr   string
+	ServiceName  string
+	ServiceID    string
+	ServiceAddr  string
+	ServicePort  string
+
 	LocationGRPCURL   string
 	ProductGRPCURL    string
 	StorageGRPCURL    string
@@ -34,6 +41,13 @@ func Load() *Config {
 
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://frostbyte:frostbyte@localhost:5432/frostbyte?sslmode=disable"),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379"),
+
+		// Consul service discovery
+		ConsulAddr:  getEnv("CONSUL_ADDR", "http://localhost:8500"),
+		ServiceName: getEnv("SERVICE_NAME", ""),
+		ServiceID:   getEnv("SERVICE_ID", ""),
+		ServiceAddr: getEnv("SERVICE_ADDRESS", "localhost"),
+		ServicePort: getEnv("SERVICE_PORT", "8000"),
 
 		LocationGRPCURL:   getEnv("LOCATION_GRPC_URL", "localhost:9001"),
 		ProductGRPCURL:    getEnv("PRODUCT_GRPC_URL", "localhost:9002"),

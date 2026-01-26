@@ -30,6 +30,11 @@ The API gateway will be available at `http://localhost:8000`
 | Route      | 8004 | Transport route management                                    |
 | Demand     | 8005 | Delivery demand management                                    |
 | Validation | 8006 | Temperature and network feasibility validation                |
+| Consul     | 8500 | Service discovery and health monitoring                       |
+
+### Service Discovery
+
+The system uses **Consul** for service discovery, enabling horizontal scalability. Services automatically register themselves and can be scaled independently. See [Service Discovery Documentation](./docs/architecture/service-discovery.md) for details.
 
 ## API Endpoints
 
@@ -74,6 +79,7 @@ The API gateway will be available at `http://localhost:8000`
 - **Framework**: Gin
 - **Database**: PostgreSQL 16 with GORM
 - **Cache/Queue**: Redis 7
+- **Service Discovery**: Consul
 - **Container**: Docker with Compose
 
 ## Project Structure
@@ -185,3 +191,27 @@ chmod +x test_apis.sh
 # Or test against deployed API
 BASE_URL=https://api.bcf26.monzim.com ./test_apis.sh
 ```
+
+## Production Deployment
+
+### Environment Variables
+
+All services support:
+
+- `SERVICE_ID` - Override default service ID for scaling
+- `CONSUL_ADDR` - Consul server address (defaults to `http://consul:8500`)
+
+### Scaling Example
+
+```bash
+# Scale location service to 3 instances
+SERVICE_ID=location-1 docker compose -f docker-compose.prod.yaml up -d location
+SERVICE_ID=location-2 docker compose -f docker-compose.prod.yaml up -d location
+SERVICE_ID=location-3 docker compose -f docker-compose.prod.yaml up -d location
+```
+
+### Health Monitoring
+
+- Consul UI available at `http://consul:8500/ui` (internal network)
+- Gateway health endpoint: `/health` (aggregates all services)
+- Individual service health: `http://service:port/health`
